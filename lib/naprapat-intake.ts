@@ -31,7 +31,7 @@ export type NaprapatIntakePayload = {
   fullName: string;
   email: string;
   phone: string;
-  bodyArea: BodyArea;
+  bodyAreas: BodyArea[];
   symptomTypes: SymptomType[];
   duration: DurationOption;
   painLevel: number;
@@ -44,7 +44,7 @@ export type NaprapatIntakeDraft = {
   fullName: string;
   email: string;
   phone: string;
-  bodyArea: BodyArea | "";
+  bodyAreas: BodyArea[];
   symptomTypes: SymptomType[];
   duration: DurationOption | "";
   painLevel: number | null;
@@ -66,7 +66,7 @@ export function createEmptyNaprapatIntakeDraft(
     fullName: "",
     email: "",
     phone: "",
-    bodyArea: "",
+    bodyAreas: [],
     symptomTypes: [],
     duration: "",
     painLevel: null,
@@ -90,13 +90,23 @@ function normalizeSymptomTypes(value: unknown): SymptomType[] {
     );
 }
 
+function normalizeBodyAreas(value: unknown): BodyArea[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((entry) => normalizeString(entry))
+    .filter(
+      (entry, index, array): entry is BodyArea =>
+        BODY_AREAS.includes(entry as BodyArea) && array.indexOf(entry) === index
+    );
+}
+
 export function sanitizeNaprapatIntake(input: unknown): NaprapatIntakeDraft {
   if (!input || typeof input !== "object") {
     return createEmptyNaprapatIntakeDraft();
   }
 
   const value = input as Record<string, unknown>;
-  const bodyArea = normalizeString(value.bodyArea);
   const duration = normalizeString(value.duration);
   const parsedPainLevel =
     typeof value.painLevel === "number"
@@ -104,14 +114,19 @@ export function sanitizeNaprapatIntake(input: unknown): NaprapatIntakeDraft {
       : Number(normalizeString(value.painLevel));
   const normalizedSource =
     normalizeString(value.source) || "movr-naprapat-landing-v1";
+  const legacyBodyArea = normalizeString(value.bodyArea);
+  const bodyAreas = normalizeBodyAreas(value.bodyAreas);
 
   return {
     fullName: normalizeString(value.fullName),
     email: normalizeString(value.email).toLowerCase(),
     phone: normalizeString(value.phone),
-    bodyArea: BODY_AREAS.includes(bodyArea as BodyArea)
-      ? (bodyArea as BodyArea)
-      : "",
+    bodyAreas:
+      bodyAreas.length > 0
+        ? bodyAreas
+        : BODY_AREAS.includes(legacyBodyArea as BodyArea)
+          ? [legacyBodyArea as BodyArea]
+          : [],
     symptomTypes: normalizeSymptomTypes(value.symptomTypes),
     duration: DURATIONS.includes(duration as DurationOption)
       ? (duration as DurationOption)
@@ -139,9 +154,8 @@ export function validateNaprapatIntake(
     errors.email = "Ange en giltig e-postadress.";
   }
 
-  const bodyArea = normalizeString(draft.bodyArea);
-  if (!BODY_AREAS.includes(bodyArea as BodyArea)) {
-    errors.bodyArea = "Välj ett primärt område.";
+  if (!Array.isArray(draft.bodyAreas) || draft.bodyAreas.length === 0) {
+    errors.bodyAreas = "Välj minst ett område.";
   }
 
   if (!Array.isArray(draft.symptomTypes) || draft.symptomTypes.length === 0) {
@@ -195,7 +209,7 @@ export function parseNaprapatIntake(
       fullName: sanitized.fullName,
       email: sanitized.email,
       phone: sanitized.phone,
-      bodyArea: sanitized.bodyArea as BodyArea,
+      bodyAreas: sanitized.bodyAreas,
       symptomTypes: sanitized.symptomTypes,
       duration: sanitized.duration as DurationOption,
       painLevel: sanitized.painLevel as number,

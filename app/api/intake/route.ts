@@ -29,21 +29,28 @@ export async function POST(request: Request) {
     }
 
     if (!process.env.RESEND_API_KEY) {
+      console.error("[api/intake] Missing RESEND_API_KEY");
       return NextResponse.json(
         {
           ok: false,
-          error: "Missing RESEND_API_KEY",
+          error:
+            "RESEND_API_KEY saknas. Skapa .env.local och lägg in din Resend-nyckel.",
+          code: "missing_resend_api_key",
         },
         { status: 500 }
       );
     }
 
-    const subject = `Ny naprapatförfrågan - ${data.bodyArea}`;
+    const subjectAreas =
+      data.bodyAreas.length > 2
+        ? `${data.bodyAreas.slice(0, 2).join(", ")} + fler`
+        : data.bodyAreas.join(", ");
+    const subject = `Ny naprapatförfrågan - ${subjectAreas}`;
     const summaryLines = [
       `Namn: ${data.fullName}`,
       `E-post: ${data.email}`,
       `Telefon: ${data.phone || "Ej angivet"}`,
-      `Område: ${data.bodyArea}`,
+      `Områden: ${data.bodyAreas.join(", ")}`,
       `Typ av besvär: ${data.symptomTypes.join(", ")}`,
       `Varaktighet: ${data.duration}`,
       `Smärtnivå: ${data.painLevel}/10`,
@@ -88,10 +95,15 @@ export async function POST(request: Request) {
 
     if (!resendResponse.ok) {
       const errorText = await resendResponse.text();
+      console.error("[api/intake] Resend error", {
+        status: resendResponse.status,
+        body: errorText,
+      });
       return NextResponse.json(
         {
           ok: false,
           error: `Resend error (${resendResponse.status}): ${errorText}`,
+          code: "resend_request_failed",
         },
         { status: 500 }
       );
@@ -99,10 +111,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error("[api/intake] Unexpected error", error);
     return NextResponse.json(
       {
         ok: false,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error:
+          error instanceof Error ? error.message : "Unknown server error",
+        code: "unexpected_error",
       },
       { status: 500 }
     );
