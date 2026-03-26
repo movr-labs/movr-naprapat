@@ -268,8 +268,7 @@ export default function NaprapatLanding() {
                 style={{ animationDelay: "110ms" }}
                 className="animate-smooth-enter mt-4 max-w-2xl text-[0.98rem] leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8"
               >
-                Skicka in dina besvär i ett lugnt, strukturerat formulär. I dag
-                går MOVR igenom varje svar manuellt och återkommer med nästa
+                Skicka in dina besvär i ett lugnt, strukturerat formulär. MOVR går igenom varje svar manuellt och återkommer med nästa
                 steg.
               </p>
 
@@ -395,7 +394,7 @@ export default function NaprapatLanding() {
                       </h2>
                       <p className="mt-4 max-w-3xl text-[0.98rem] leading-7 text-slate-600 sm:text-base">
                         Formuläret är uppdelat i fyra steg så att du kan fylla i
-                        lugnt och tydligt utan att tappa överblicken.
+                        lugnt och tydligt.
                       </p>
                     </div>
 
